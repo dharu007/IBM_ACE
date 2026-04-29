@@ -1,0 +1,45 @@
+BROKER SCHEMA com.jira.issue
+
+
+CREATE COMPUTE MODULE postIssue_Compute
+	CREATE FUNCTION Main() RETURNS BOOLEAN
+	BEGIN
+    DECLARE username CHARACTER;
+    DECLARE apiKey CHARACTER;
+    DECLARE credentials CHARACTER;
+    DECLARE authHeader CHARACTER;
+
+    -- Assign string literals correctly
+    SET username = 'dharu007@gmail.com';
+    SET apiKey   = 'ATATT3xFfGF0spkFT1OwtRdZGPYYpE3L2eVbZBBavmpav6M66tkV5-l7m7FxmlJx1D3PDaG81g3DNYmplPxhUL-4BGhJhi6HW9EbuSPjdp6HfV-ef7_GcsgytmxrAEf2rRFQv2FL8gQaAN9Y7b8dw0oNhgG9U-8ilBND8r0itArukJ1gqd7DuP8=E5E7B020';
+
+    -- Concatenate username:password
+    SET credentials = username || ':' || apiKey;
+
+    -- Encode to Base64
+    SET authHeader = 'Basic ' || BASE64ENCODE(credentials);
+
+    -- Place into HTTP Request header
+    SET OutputRoot.HTTPRequestHeader."Content-type" = 'application/json';
+    SET OutputRoot.HTTPRequestHeader.Authorization = authHeader;
+
+
+		--CALL CopyMessageHeaders();
+		CALL CopyEntireMessage();
+		RETURN TRUE;
+	END;
+
+	CREATE PROCEDURE CopyMessageHeaders() BEGIN
+		DECLARE I INTEGER 1;
+		DECLARE J INTEGER;
+		SET J = CARDINALITY(InputRoot.*[]);
+		WHILE I < J DO
+			SET OutputRoot.*[I] = InputRoot.*[I];
+			SET I = I + 1;
+		END WHILE;
+	END;
+
+	CREATE PROCEDURE CopyEntireMessage() BEGIN
+		SET OutputRoot.JSON.Data = InputRoot.JSON.Data;
+	END;
+END MODULE;
